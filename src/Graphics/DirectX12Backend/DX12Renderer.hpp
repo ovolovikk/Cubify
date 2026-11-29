@@ -77,5 +77,6 @@ namespace Cubify::DX12
         UINT64 m_fenceValues[FRAME_COUNT] = {};
 
         UINT m_currentFrame = 0;
+        UINT64 m_frameNumber = 0;
     };
 }

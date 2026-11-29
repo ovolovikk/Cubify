@@ -67,7 +67,9 @@ void Game::onUpdate(float deltaTime)
         player->update(deltaTime);
     }
 
+    m_renderer.DebBeginEvent(glm::vec3(0.6f, 0.4f, 0.2f),"World update: load and generate chunks");
     world->update(camera->GetPosition());
+    m_renderer.DebEndEvent();
 
     if (!world_prepared)
     {

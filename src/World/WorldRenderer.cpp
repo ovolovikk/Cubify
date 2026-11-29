@@ -48,7 +48,9 @@ void WorldRenderer::uploadIfDirty(Chunk& chunk, ChunkManager& chunkManager)
     neighbors.front = chunkManager.getChunk(x, z + 1);
 
     m_renderer.DebBeginEvent(PREPARE_MARKER_COLOR, "Remesh chunk (%d, %d)", x, z);
+    m_renderer.DebBeginEvent(PREPARE_MARKER_COLOR, "Mesh chunk");
     ChunkMesher::generateMesh(chunk, neighbors);
+    m_renderer.DebEndEvent();
     m_renderer.uploadMesh(chunk.getMeshHandle(), chunk.getQuads());
     m_renderer.uploadMesh(chunk.getTransparentMeshHandle(), chunk.getTransparentQuads());
     m_renderer.DebEndEvent();

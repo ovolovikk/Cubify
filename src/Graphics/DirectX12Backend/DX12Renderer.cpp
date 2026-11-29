@@ -16,6 +16,7 @@ namespace Cubify::DX12
 {
     static const glm::vec3 STATE_MARKER_COLOR(0.5f, 0.5f, 0.5f);
     static const glm::vec3 UPLOAD_MARKER_COLOR(1.0f, 0.6f, 0.0f);
+    static const glm::vec3 FRAME_MARKER_COLOR(1.0f, 1.0f, 1.0f);
 
     static ID3D12PipelineState* ToPipelineState(const DX12Pipeline* pipeline)
     {
@@ -99,6 +100,7 @@ namespace Cubify::DX12
     {
         m_commandAllocators[m_currentFrame].Get()->Reset();
         m_commandList->Reset(m_commandAllocators[m_currentFrame].Get(), ToPipelineState(m_solidPipeline.get()));
+        DebBeginEvent(FRAME_MARKER_COLOR, "Frame %llu", m_frameNumber);
 
         // MoveToNextFrame already waited on this slot, so whatever the GPU was
         // reading two frames ago is definitely free now
@@ -166,6 +168,8 @@ namespace Cubify::DX12
         DebBeginEvent(STATE_MARKER_COLOR, "Back buffer: render target -> present");
         m_commandList->ResourceBarrier(1, &toPresent);
         DebEndEvent();
+        DebEndEvent();
+        ++m_frameNumber;
         m_commandList->Close();
         ID3D12CommandList* commandLists[] = { m_commandList.Get() };
         m_device.commandQueue()->ExecuteCommandLists(_countof(commandLists), commandLists);
@@ -242,10 +246,12 @@ namespace Cubify::DX12
 
     bool DX12Renderer::captureBackBufferInsideFrame(const char* filePath)
     {
+        DebEndEvent();
         const bool saved = SaveBackBufferToPng(m_device, m_commandList.Get(),
             m_swapChain->backBuffer(), filePath);
 
         m_commandList->Reset(m_commandAllocators[m_currentFrame].Get(), ToPipelineState(m_solidPipeline.get()));
+        DebBeginEvent(FRAME_MARKER_COLOR, "Frame %llu (after screenshot)", m_frameNumber);
         return saved;
     }
 
