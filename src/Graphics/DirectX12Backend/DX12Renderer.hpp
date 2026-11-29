@@ -50,6 +50,7 @@ namespace Cubify::DX12
         void CreateFence();
         // per-frame CPU<->GPU synchronization
         void MoveToNextFrame();
+        void flushUploads();
 
         static constexpr UINT FRAME_COUNT = DX12SwapChain::FRAME_COUNT;
         static constexpr UINT VERTICES_PER_QUAD = 6;

@@ -155,6 +155,8 @@ namespace Cubify::DX12
 
     void DX12Renderer::endFrame()
     {
+        flushUploads();
+
         CD3DX12_RESOURCE_BARRIER toPresent = CD3DX12_RESOURCE_BARRIER::Transition(
             m_swapChain->backBuffer(),
             D3D12_RESOURCE_STATE_RENDER_TARGET,
@@ -173,6 +175,18 @@ namespace Cubify::DX12
         MoveToNextFrame();
     }
 
+    void DX12Renderer::flushUploads()
+    {
+        const size_t barrierCount = m_meshStore->pendingBarrierCount();
+        if (barrierCount == 0)
+        {
+            return;
+        }
+
+        DebBeginEvent(STATE_MARKER_COLOR, "Uploaded meshes: %zu buffers copy dest -> shader resource", barrierCount);
+        m_meshStore->flushBarriers(m_commandList.Get());
+        DebEndEvent();
+    }
 
     void DX12Renderer::beginTransparentPass()
     {
@@ -247,6 +261,8 @@ namespace Cubify::DX12
 
     void DX12Renderer::draw(MeshId mesh, const glm::mat4& model)
     {
+        flushUploads();
+
         const DX12MeshStore::DrawInfo info = m_meshStore->drawInfo(mesh);
         if (info.quadCount == 0)
         {
