@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 
 #include "Graphics/Mesh/MeshHandle.hpp"
 #include "Graphics/Mesh/MeshId.hpp"
@@ -20,6 +21,9 @@ public:
     virtual void endFrame() = 0;
     virtual void beginTransparentPass() = 0;
     virtual void endTransparentPass() = 0;
+
+    virtual void DebBeginEvent(const glm::vec3& color, const char* format, ...) = 0;
+    virtual void DebEndEvent() = 0;
 
     virtual void setViewProjection(const glm::mat4& view, const glm::mat4& projection) = 0;
     virtual void setWorldSettings(const WorldSettings& settings) = 0;

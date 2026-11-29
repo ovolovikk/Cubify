@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 class IRendererBackend;
 class World;
 class ChunkManager;
@@ -18,4 +20,5 @@ private:
     void uploadIfDirty(Chunk& chunk, ChunkManager& chunkManager);
 
     IRendererBackend& m_renderer;
+    std::vector<Chunk*> m_visibleChunks;
 };

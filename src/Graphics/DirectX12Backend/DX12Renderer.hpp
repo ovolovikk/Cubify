@@ -34,6 +34,8 @@ namespace Cubify::DX12
         void endFrame() override;
         void beginTransparentPass() override;
         void endTransparentPass() override;
+        void DebBeginEvent(const glm::vec3& color, const char* format, ...) override;
+        void DebEndEvent() override;
 
         void setViewProjection(const glm::mat4& view, const glm::mat4& projection) override;
         void setWorldSettings(const WorldSettings& settings) override;

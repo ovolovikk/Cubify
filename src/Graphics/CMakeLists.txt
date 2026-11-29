@@ -18,7 +18,7 @@ if(WIN32)
     # GLOBAL, so the executable in the parent directory can link through to it
     find_package(winpixevent CONFIG REQUIRED GLOBAL)
     target_link_libraries(CubifyGraphics PRIVATE Microsoft::WinPixEventRuntime)
-    target_compile_definitions(CubifyGraphics PRIVATE $<$<CONFIG:RelWithDebInfo>:USE_PIX>)
+    target_compile_definitions(CubifyGraphics PRIVATE $<$<CONFIG:Debug,RelWithDebInfo>:USE_PIX>)
 
     find_package(directx-dxc CONFIG REQUIRED)
     set(SHADER_DIR "${CMAKE_SOURCE_DIR}/shaders/dx12")

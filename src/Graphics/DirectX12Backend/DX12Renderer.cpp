@@ -1,5 +1,8 @@
 #include "DX12Renderer.hpp"
 
+#include <cstdarg>
+#include <cstdio>
+
 #include <directx/d3dx12.h>
 #include "Graphics/BlockTextures.hpp"
 #include "Graphics/DirectX12Backend/DX12Common.hpp"
@@ -11,6 +14,9 @@
 
 namespace Cubify::DX12
 {
+    static const glm::vec3 STATE_MARKER_COLOR(0.5f, 0.5f, 0.5f);
+    static const glm::vec3 UPLOAD_MARKER_COLOR(1.0f, 0.6f, 0.0f);
+
     static ID3D12PipelineState* ToPipelineState(const DX12Pipeline* pipeline)
     {
         return pipeline ? pipeline->pipelineState() : nullptr;
@@ -107,15 +113,22 @@ namespace Cubify::DX12
             D3D12_RESOURCE_STATE_PRESENT,
             D3D12_RESOURCE_STATE_RENDER_TARGET
         );
+        DebBeginEvent(STATE_MARKER_COLOR, "Back buffer: present -> render target");
         m_commandList->ResourceBarrier(1, &toRenderTarget);
+        DebEndEvent();
 
         D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = swapChain.rtv();
         D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = swapChain.dsv();
-        m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 
         const float clearColor[4] = { 0.1f, 0.2f, 0.4f, 1.0f };
+        const glm::vec3 clearMarkerColor(clearColor[0], clearColor[1], clearColor[2]);
+        DebBeginEvent(clearMarkerColor, "Clear back buffer + depth");
         m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
         m_commandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+        DebEndEvent();
+
+        DebBeginEvent(STATE_MARKER_COLOR, "Setup: render targets, viewport, root signature, block textures");
+        m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 
         CD3DX12_VIEWPORT viewport(0.0f, 0.0f,
             static_cast<float>(swapChain.width()), static_cast<float>(swapChain.height()));
@@ -137,6 +150,7 @@ namespace Cubify::DX12
                     DX12Pipeline::ROOT_PARAM_TEXTURES, m_blockTextures->srv());
             }
         }
+        DebEndEvent();
     }
 
     void DX12Renderer::endFrame()
@@ -147,7 +161,9 @@ namespace Cubify::DX12
             D3D12_RESOURCE_STATE_PRESENT
         );
 
+        DebBeginEvent(STATE_MARKER_COLOR, "Back buffer: render target -> present");
         m_commandList->ResourceBarrier(1, &toPresent);
+        DebEndEvent();
         m_commandList->Close();
         ID3D12CommandList* commandLists[] = { m_commandList.Get() };
         m_device.commandQueue()->ExecuteCommandLists(_countof(commandLists), commandLists);
@@ -156,6 +172,7 @@ namespace Cubify::DX12
 
         MoveToNextFrame();
     }
+
 
     void DX12Renderer::beginTransparentPass()
     {
@@ -171,6 +188,25 @@ namespace Cubify::DX12
         {
             m_commandList->SetPipelineState(ToPipelineState(m_solidPipeline.get()));
         }
+    }
+
+    void DX12Renderer::DebBeginEvent([[maybe_unused]] const glm::vec3& color, [[maybe_unused]] const char* format, ...)
+    {
+#ifdef USE_PIX
+        char name[128];
+        va_list args;
+        va_start(args, format);
+        std::vsnprintf(name, sizeof(name), format, args);
+        va_end(args);
+
+        const glm::u8vec3 bytes = glm::u8vec3(glm::clamp(color, 0.0f, 1.0f) * 255.0f);
+        PIXBeginEvent(m_commandList.Get(), PIX_COLOR(bytes.r, bytes.g, bytes.b), "%s", name);
+#endif
+    }
+
+    void DX12Renderer::DebEndEvent()
+    {
+        PIXEndEvent(m_commandList.Get());
     }
 
     void DX12Renderer::setViewProjection(const glm::mat4& view, const glm::mat4& projection)
@@ -203,7 +239,10 @@ namespace Cubify::DX12
 
     void DX12Renderer::uploadMesh(MeshHandle& mesh, const std::vector<Quad>& quads)
     {
+        const double sizeKb = static_cast<double>(quads.size() * sizeof(Quad)) / 1024.0;
+        DebBeginEvent(UPLOAD_MARKER_COLOR, "Upload mesh: %zu quads, %.1f KB", quads.size(), sizeKb);
         m_meshStore->upload(mesh, quads, m_commandList.Get(), m_deferredReleases[m_currentFrame]);
+        DebEndEvent();
     }
 
     void DX12Renderer::draw(MeshId mesh, const glm::mat4& model)
