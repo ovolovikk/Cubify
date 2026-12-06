@@ -30,10 +30,14 @@ namespace Cubify::DX12
 
         explicit DX12MeshStore(ID3D12Device2* device);
 
-        // Records the copy into commandList, so the caller has to be inside a frame
+        // Records the copy into commandList, so the caller has to be inside a frame.
+        // The transition to the readable state is only queued: flushBarriers must run before the mesh is drawn
         void upload(MeshHandle& mesh, const std::vector<Quad>& quads,
             ID3D12GraphicsCommandList* commandList, DeferredReleases& deferredReleases);
         void processDeletions(DeferredReleases& deferredReleases);
+        
+        void flushBarriers(ID3D12GraphicsCommandList* commandList);
+        size_t pendingBarrierCount() const;
 
         DrawInfo drawInfo(MeshId mesh) const;
 
@@ -52,5 +56,6 @@ namespace Cubify::DX12
         std::vector<GpuMesh> m_meshes;
         std::vector<MeshId> m_freeMeshIds;
         std::shared_ptr<DX12DeletionQueue> m_deletionQueue;
+        std::vector<D3D12_RESOURCE_BARRIER> m_pendingBarriers;
     };
 }

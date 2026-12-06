@@ -34,6 +34,8 @@ namespace Cubify::DX12
         void endFrame() override;
         void beginTransparentPass() override;
         void endTransparentPass() override;
+        void DebBeginEvent(const glm::vec3& color, const char* format, ...) override;
+        void DebEndEvent() override;
 
         void setViewProjection(const glm::mat4& view, const glm::mat4& projection) override;
         void setWorldSettings(const WorldSettings& settings) override;
@@ -48,6 +50,7 @@ namespace Cubify::DX12
         void CreateFence();
         // per-frame CPU<->GPU synchronization
         void MoveToNextFrame();
+        void flushUploads();
 
         static constexpr UINT FRAME_COUNT = DX12SwapChain::FRAME_COUNT;
         static constexpr UINT VERTICES_PER_QUAD = 6;
@@ -74,5 +77,6 @@ namespace Cubify::DX12
         UINT64 m_fenceValues[FRAME_COUNT] = {};
 
         UINT m_currentFrame = 0;
+        UINT64 m_frameNumber = 0;
     };
 }

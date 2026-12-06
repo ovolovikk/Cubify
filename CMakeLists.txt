@@ -98,3 +98,12 @@ add_custom_command(TARGET Cubify POST_BUILD
     "${CMAKE_SOURCE_DIR}/assets"
     "$<TARGET_FILE_DIR:Cubify>/assets"
 )
+
+if(WIN32)
+    set(PIX_CONFIGS "Debug,RelWithDebInfo")
+    set(COPY_PIX_DLL "${CMAKE_COMMAND};-E;copy_if_different;$<TARGET_FILE:Microsoft::WinPixEventRuntime>;$<TARGET_FILE_DIR:Cubify>")
+    add_custom_command(TARGET Cubify POST_BUILD
+        COMMAND "$<$<CONFIG:${PIX_CONFIGS}>:${COPY_PIX_DLL}>"
+        COMMAND_EXPAND_LISTS
+    )
+endif()

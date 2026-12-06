@@ -140,8 +140,15 @@ void Application::run()
         beginFrame();
 
         m_renderer->beginFrame();
+
+        m_renderer->DebBeginEvent(glm::vec3(0.8f, 0.2f, 0.8f), "Update");
         m_game->onUpdate(m_deltaTime);
+        m_renderer->DebEndEvent();
+
+        m_renderer->DebBeginEvent(glm::vec3(0.2f, 0.8f, 0.8f), "Render");
         m_game->onRender();
+        m_renderer->DebEndEvent();
+
         m_renderer->endFrame();
 
         endFrame();

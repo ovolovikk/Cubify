@@ -121,18 +121,29 @@ namespace Cubify::DX12
         memcpy(mappedData, data, static_cast<size_t>(size));
         outUploadBuffer->Unmap(0, nullptr);
 
-        // DX12 Does it automatically, but explicitly writing it to remember
-        CD3DX12_RESOURCE_BARRIER toCopyDest = CD3DX12_RESOURCE_BARRIER::Transition(
-            buffer.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST);
-        commandList->ResourceBarrier(1, &toCopyDest);
-
         commandList->CopyBufferRegion(buffer.Get(), 0, outUploadBuffer.Get(), 0, size);
 
         // This one is never automatic
-        CD3DX12_RESOURCE_BARRIER toReadable = CD3DX12_RESOURCE_BARRIER::Transition(
-            buffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, finalState);
-        commandList->ResourceBarrier(1, &toReadable);
+        m_pendingBarriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(
+            buffer.Get(), D3D12_RESOURCE_STATE_COPY_DEST, finalState));
 
         return buffer;
+    }
+
+    void DX12MeshStore::flushBarriers(ID3D12GraphicsCommandList* commandList)
+    {
+        if (m_pendingBarriers.empty())
+        {
+            return;
+        }
+
+        const UINT barrierCount = static_cast<UINT>(m_pendingBarriers.size());
+        commandList->ResourceBarrier(barrierCount, m_pendingBarriers.data());
+        m_pendingBarriers.clear();
+    }
+
+    size_t DX12MeshStore::pendingBarrierCount() const
+    {
+        return m_pendingBarriers.size();
     }
 }
